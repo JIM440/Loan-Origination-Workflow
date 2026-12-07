@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions
+    xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+    id="LoanOriginationDefinitions"
+    targetNamespace="https://loan-origination.local/bpmn">
+
+  <bpmn:process id="loan-origination" name="Loan Origination and Approval" isExecutable="true">
+
+    <bpmn:startEvent id="ApplicationReceived" name="Application received" />
+
+    <bpmn:serviceTask id="CreditAssessment" name="Run credit assessment">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="loan-credit-assessment" retries="3" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="ApprovalRoute" name="Qualifies for automatic approval?"
+                           default="RouteToManager" />
+
+    <bpmn:serviceTask id="AutomaticApproval" name="Record automatic approval">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="loan-auto-approval" retries="3" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+
+    <bpmn:userTask id="ManagerReview" name="Branch Manager Review">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+
+    <bpmn:serviceTask id="RecordManagerDecision" name="Record manager decision">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="loan-record-manager-decision" retries="3" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="ManagerOutcome" name="Manager approved?"
+                           default="ManagerRejected" />
+
+    <bpmn:serviceTask id="SimulateDisbursement" name="Record simulated disbursement">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="loan-simulate-disbursement" retries="3" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+
+    <bpmn:endEvent id="InitialRoutingComplete" name="Initial routing complete" />
+
+    <bpmn:sequenceFlow id="StartAssessment"
+                       sourceRef="ApplicationReceived" targetRef="CreditAssessment" />
+    <bpmn:sequenceFlow id="AssessmentToRoute"
+                       sourceRef="CreditAssessment" targetRef="ApprovalRoute" />
+    <bpmn:sequenceFlow id="RouteToAutoApproval"
+                       sourceRef="ApprovalRoute" targetRef="AutomaticApproval">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= autoApprove = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="RouteToManager"
+                       sourceRef="ApprovalRoute" targetRef="ManagerReview" />
+    <bpmn:sequenceFlow id="AutoApprovalComplete"
+                       sourceRef="AutomaticApproval" targetRef="SimulateDisbursement" />
+    <bpmn:sequenceFlow id="ManagerReviewComplete"
+                       sourceRef="ManagerReview" targetRef="RecordManagerDecision" />
+    <bpmn:sequenceFlow id="ManagerDecisionRecorded"
+                       sourceRef="RecordManagerDecision" targetRef="ManagerOutcome" />
+
+    <bpmn:sequenceFlow id="ManagerApproved"
+                       sourceRef="ManagerOutcome" targetRef="SimulateDisbursement">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= managerDecision = "APPROVE"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="ManagerRejected"
+                       sourceRef="ManagerOutcome" targetRef="InitialRoutingComplete" />
+    <bpmn:sequenceFlow id="DisbursementRecorded"
+                       sourceRef="SimulateDisbursement" targetRef="InitialRoutingComplete" />
+
+  </bpmn:process>
+</bpmn:definitions>
+
+

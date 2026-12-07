@@ -1,0 +1,17 @@
+name: loan-origination-identity
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: loan-local-admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Run scripts/setup-keycloak.mjs first}
+      KC_HOSTNAME: http://127.0.0.1:${LOAN_KEYCLOAK_PORT:-8180}
+      KC_HTTP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${LOAN_KEYCLOAK_PORT:-8180}:8080"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./realm.json:/opt/keycloak/data/import/loan-origination-realm.json:ro
+volumes:
+  keycloak_data:

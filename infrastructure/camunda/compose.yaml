@@ -1,0 +1,33 @@
+# Fresh local environment only. Reuse an existing Camunda installation on these ports instead of starting both.
+name: loan-origination-workflow
+services:
+  storage-init:
+    image: camunda/camunda:8.9.29
+    user: "0:0"
+    entrypoint:
+      [
+        "/bin/sh",
+        "-c",
+        "chown -R 1001:1001 /usr/local/camunda/data /usr/local/camunda/camunda-data",
+      ]
+    volumes:
+      - broker_data:/usr/local/camunda/data
+      - workflow_history:/usr/local/camunda/camunda-data
+  orchestration:
+    image: camunda/camunda:8.9.29
+    ports:
+      - "127.0.0.1:${LOAN_CAMUNDA_REST_PORT:-8088}:8080"
+      - "127.0.0.1:${LOAN_CAMUNDA_GRPC_PORT:-26500}:26500"
+      - "127.0.0.1:${LOAN_CAMUNDA_HEALTH_PORT:-9600}:9600"
+    mem_limit: 1g
+    restart: on-failure
+    volumes:
+      - broker_data:/usr/local/camunda/data
+      - workflow_history:/usr/local/camunda/camunda-data
+      - ./application.yaml:/usr/local/camunda/config/application.yaml:ro
+    depends_on:
+      storage-init:
+        condition: service_completed_successfully
+volumes:
+  broker_data:
+  workflow_history:

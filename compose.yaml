@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: loan_origination
+      POSTGRES_USER: loan_app
+      POSTGRES_PASSWORD: ${LOAN_DB_PASSWORD:?Set LOAN_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${LOAN_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - loan_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loan_app -d loan_origination"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  loan_postgres_data:

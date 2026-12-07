@@ -1,0 +1,10 @@
+.env
+.local/
+*.log
+**/target/
+**/node_modules/
+**/.next/
+**/dist/
+.env*
+!.env.example
+*.log
